@@ -34,7 +34,7 @@ export interface NewsItem {
   id: number; source: string; primary: boolean; title: string; summary: string; url: string; published_at: string
   ki: { summary: string; relevanz: string; stimmung: string } | null
 }
-export interface EventItem { day: string; name: string; region: string; source: string }
+export interface EventItem { day: string; name: string; region: string; source: string; instrument: string | null }
 export interface LossState { loss_pct: Num; limit_pct: number; locked: boolean }
 export interface BrokerInfo { name: string; enabled: boolean; connected: boolean; detail: string; account: string | null; is_paper: boolean | null; can_trade: boolean }
 export interface Dashboard {
@@ -55,7 +55,20 @@ export interface Market extends Omit<MarketSlim, 'ok'> {
   momentum_63d?: Num; breakout_55d?: boolean | null; timeframes?: Record<string, Trend | null>; min_capital?: Num
 }
 export interface Bar { t: string; o: number; h: number; l: number; c: number; v: Num; ema20: Num; ema50: Num; ema200: Num; rsi: Num }
-export interface MarketDetail { analysis: Market; bars: Bar[]; forecast: { regime: string; prob: number; base: number; n: number } | null }
+export interface Earnings {
+  check: { ok: boolean | null; text: string }; live: { ok: boolean | null; text: string }
+  next: { id: number; day: string; status: string; source: string; url: string | null; margin: number }[]
+  confirmed: { id: number; day: string; url: string }[]
+  past: { day: string; url: string | null; move_pct: Num }[]
+  official: boolean; error: string | null
+}
+export type Fundamentals = { available: false; reason: string } | {
+  available: true; source: string; fetched_at: string; outdated: boolean; currency: string; period_end: string; filed: string; annual: boolean; notes: string[]
+  revenue: Num; revenue_growth_pct: Num; net_income: Num; net_income_before: Num; eps: Num; dividends_per_share: Num; operating_margin_pct: Num; net_margin_pct: Num
+  free_cash_flow: Num; equity_ratio_pct: Num; pe: Num; market_cap: Num; dividend_yield_pct: Num
+  periods: { end: string; revenue: Num; net_income: Num }[]
+}
+export interface MarketDetail { analysis: Market; bars: Bar[]; forecast: { regime: string; prob: number; base: number; n: number } | null; earnings?: Earnings; fundamentals?: Fundamentals }
 export interface Summary {
   trades: number; win_rate: Num; loss_rate: Num; win_rate_ci: [number, number] | null; profit_factor: Num; expectancy_r: Num; avg_win: Num; avg_loss: Num
   payoff: Num; worst_r: Num; loss_streak: number; pnl: number; costs: number; r_hist: number[] | null; return_pct?: Num; max_drawdown_pct?: Num; cagr_pct?: Num

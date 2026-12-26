@@ -6,9 +6,9 @@ Backend: Python, FastAPI, SQLAlchemy, PostgreSQL mit TimescaleDB für Kurse. Fro
 
 | Modul | Aufgabe |
 |---|---|
-| `data` | Kurse laden, Qualität prüfen, zweite Quelle vergleichen, CSV-Import |
+| `data` | Kurse und SEC-Geschäftszahlen (`sec.py`) laden, Qualität prüfen, zweite Quelle vergleichen, CSV-Import |
 | `analysis` | Indikatoren, Marktphase, Zeitebenen, Kursmarken |
-| `news` | EZB, Fed, SEC, Terminkalender |
+| `news` | EZB, Fed, SEC, Terminkalender, Quartalszahlen (`earnings.py`) |
 | `strategy` | Regeln, Prüffragen vor jedem Signal, Freigabestufen |
 | `risk` | Positionsgröße, Limits, Kosten; ohne Datenbank und einzeln testbar |
 | `backtest` | Simulation, Walk-Forward, Holdout, Stresstests |
@@ -23,7 +23,7 @@ Backtest, Paper-Trading und echter Handel benutzen dieselbe Risiko-Engine und da
 
 ## Tageslauf
 
-Daten → Kalender → Nachrichten → Journalprüfung → Sicherheitsprüfung → Paper-Ausführung → Marktanalyse → Signale → Prognosen → Lernen → Bericht. Jeder Schritt läuft für sich, Fehler landen im Journal.
+Daten → Kalender → Quartalszahlen → Nachrichten → Journalprüfung → Sicherheitsprüfung → Paper-Ausführung → Marktanalyse → Signale → Prognosen → Lernen → Bericht. Jeder Schritt läuft für sich, Fehler landen im Journal.
 
 ## Wie eine Strategie geprüft wird
 
@@ -36,6 +36,12 @@ Daten → Kalender → Nachrichten → Journalprüfung → Sicherheitsprüfung �
 7. Danach mindestens 90 Handelstage und 30 abgeschlossene Paper-Trades, dann Ihre Bestätigung.
 
 Signale entstehen nur aus abgeschlossenen Kerzen, ausgeführt wird frühestens zur nächsten Eröffnung. Liegen Stop und Ziel in derselben Kerze, zählt der Stop. Ändert sich der Code einer Strategie, verfallen alle Nachweise.
+
+## Quartalszahlen
+
+Ein künftiger Termin ist bestätigt (von Ihnen mit Link eingetragen), gemeldet (Alpha Vantage) oder geschätzt (Vorjahrestermin laut SEC plus 364 Tage). Neue Trades in der Aktie sind von fünf Tagen vor bis einen Tag nach dem Bericht gesperrt. Bei gemeldeten Terminen kommen 7 Tage Unsicherheit auf beiden Seiten hinzu, bei geschätzten 16. Echtes Geld verlangt einen bestätigten Termin oder zwei Quellen, die zusammenpassen. Ist nichts bekannt, bleibt die Aktie für echtes Geld gesperrt.
+
+Geschäftszahlen erscheinen in der Aktienansicht und liefern höchstens Gegenargumente, nie einen Kaufgrund.
 
 ## Lernen
 

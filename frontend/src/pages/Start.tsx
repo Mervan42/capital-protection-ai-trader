@@ -95,7 +95,7 @@ export function Start() {
                 <Panel title="Wichtige Nachrichten" actions={<a href="#/nachrichten">Nachrichten-Center</a>}>
                   {d.news.length ? <ul className="list">{d.news.map((n) => <li key={n.id}><a href={n.url} target="_blank" rel="noreferrer">{n.title}</a><span className="muted small">{n.source}, {f.dateTime(n.published_at)}</span></li>)}</ul> : <Empty>Keine Meldungen geladen.</Empty>}
                 </Panel>
-                <Panel title="Termine der nächsten drei Wochen" note="Zwei Tage vor wichtigen Terminen sind neue Trades gesperrt.">
+                <Panel title="Termine der nächsten drei Wochen" note="Notenbanktermine sperren alle neuen Trades, Quartalszahlen nur die jeweilige Aktie.">
                   <Table rows={d.events} rowKey={(e) => e.day + e.name} cols={[{ head: 'Tag', cell: (e) => f.weekday(e.day) }, { head: 'Termin', cell: (e) => e.name, wide: true }, { head: 'Region', cell: (e) => e.region }]} empty="Keine Termine im Kalender." />
                 </Panel>
               </div>

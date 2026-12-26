@@ -23,7 +23,7 @@ from app.journal import service as journal
 from app.learning import report
 from app.learning import service as learning
 from app.monitoring import service as monitoring
-from app.news import calendar
+from app.news import calendar, earnings
 from app.news import service as news
 from app.paper import portfolio as pfm
 from app.paper import service as paper
@@ -152,6 +152,7 @@ def daily_cycle() -> None:
     def run() -> None:
         _ingest()
         step("kalender", calendar.refresh)
+        step("quartalszahlen", earnings.refresh)
         step("nachrichten", refresh_news)
         step("journalpruefung", _verify)
         step("ueberwachung", monitoring.run)
@@ -161,6 +162,7 @@ def daily_cycle() -> None:
         step("prognosen", learning.make_forecasts)
         step("lernen", learning.daily_review)
         step("haltedauer", _live_time_exits)
+        step("zahlenwarnung", earnings.warn_positions)
         step("bericht", lambda s: report.build(s).day)
         with session_scope() as s:
             store.set_value(s, "daily_cycle", {"at": datetime.now(UTC).isoformat()})

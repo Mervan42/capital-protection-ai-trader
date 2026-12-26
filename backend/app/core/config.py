@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     fred_api_key: SecretStr | None = None
     # Inoffizielle Schnittstelle, nur Research: Daten daraus sind nie live-tauglich.
     yahoo_research_enabled: bool = False
+    # Termine künftiger Quartalszahlen (US-Aktien und SAP), ein Abruf pro Tag
+    alpha_vantage_api_key: SecretStr | None = None
     # SEC verlangt eine Kontaktangabe im User-Agent; ohne diese Angabe bleibt EDGAR aus.
     sec_user_agent: str | None = None
 

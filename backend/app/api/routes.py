@@ -22,6 +22,7 @@ from app.core.models import (
     BacktestRun,
     DailyReport,
     DataStatus,
+    EarningsEvent,
     Instrument,
     JournalEntry,
     NewsItem,
@@ -35,7 +36,7 @@ from app.data import service as data
 from app.data.providers import PROVIDERS, DataError
 from app.journal import service as journal
 from app.learning import service as learning
-from app.news import calendar
+from app.news import calendar, earnings
 from app.orders import service as orders
 from app.paper import portfolio as pfm
 from app.paper import service as paper
@@ -107,8 +108,14 @@ def dashboard(s: Session = Depends(get_session)) -> dict:
                "last_cycle": store.get_value(s, "daily_cycle").get("at")},
         "risk": {"states": risk.loss_state(pf, lim), "open_risk_pct": sum(x.risk for x in pf.positions) / pf.equity * 100, "open_risk_limit": lim.open_risk_pct, "locks": pf.locks},
         "safety": _safety(s, st), "broker": asdict(broker.info()),
-        "events": [{"day": e.day, "name": e.name, "region": e.region, "source": e.source} for e in calendar.upcoming(s, now.date(), 21)],
+        "events": _dates(s, 21),
     }
+
+
+def _dates(s: Session, days: int) -> list[dict]:
+    today = datetime.now(UTC).date()
+    ev = [{"day": e.day, "name": e.name, "region": e.region, "source": e.source, "importance": e.importance, "instrument": None} for e in calendar.upcoming(s, today, days)]
+    return sorted(ev + earnings.upcoming(s, today, days), key=lambda e: e["day"])
 
 
 def _news(n: NewsItem) -> dict:
@@ -149,7 +156,44 @@ def market_detail(key: str, days: int = Query(260, ge=30, le=2000), s: Session =
         for ts, r in df.iloc[-days:].iterrows():
             out["bars"].append({"t": str(ts.date()), "o": r.open, "h": r.high, "l": r.low, "c": r.close, "v": None if r.volume != r.volume else r.volume}
                                | {k: None if x.loc[ts] != x.loc[ts] else float(x.loc[ts]) for k, x in ov.items()})
+    if i.asset_class == "AKTIE":
+        today = datetime.now(UTC).date()
+        out["earnings"] = earnings.detail(s, i, df, today)
+        out["fundamentals"] = earnings.fundamentals(s, i, float(df["close"].iloc[-1]) if len(df) else None, today)
     return out
+
+
+class EarningsIn(BaseModel):
+    day: date
+    url: str = Field(max_length=500, pattern=r"^https://[^\s/]+\.[^\s]+$")
+
+
+@router.post("/markets/{key}/earnings")
+def earnings_add(key: str, body: EarningsIn, s: Session = Depends(get_session)) -> dict:
+    """Vom Nutzer bestätigter Termin. Die Quelle ist Pflicht, damit der Eintrag nachprüfbar bleibt."""
+    i, today = _instrument(s, key), datetime.now(UTC).date()
+    if i.asset_class != "AKTIE":
+        raise HTTPException(400, "Quartalszahlen gibt es nur bei Aktien.")
+    if not today <= body.day <= today + timedelta(days=400):
+        raise HTTPException(400, "Der Termin muss in den nächsten 400 Tagen liegen.")
+    e = s.scalar(select(EarningsEvent).where(EarningsEvent.instrument_id == i.id, EarningsEvent.day == body.day, EarningsEvent.status == "BESTAETIGT"))
+    if e:
+        e.url = body.url
+    else:
+        s.add(EarningsEvent(instrument_id=i.id, day=body.day, status="BESTAETIGT", source="Von Ihnen eingetragen", url=body.url))
+    journal.log(s, "DATEN", f"Termin für Quartalszahlen eingetragen: {key}", {"tag": body.day.isoformat(), "quelle": body.url})
+    return {"ok": True}
+
+
+@router.delete("/markets/{key}/earnings/{eid}")
+def earnings_delete(key: str, eid: int, s: Session = Depends(get_session)) -> dict:
+    i = _instrument(s, key)
+    e = s.get(EarningsEvent, eid)
+    if not e or e.instrument_id != i.id or e.status != "BESTAETIGT":
+        raise HTTPException(404, "Termin nicht gefunden.")
+    journal.log(s, "DATEN", f"Termin für Quartalszahlen entfernt: {key}", {"tag": e.day.isoformat(), "quelle": e.url})
+    s.delete(e)
+    return {"ok": True}
 
 
 @router.post("/markets/{key}/import")
@@ -269,7 +313,7 @@ def news_list(source: str | None = None, limit: int = Query(80, le=300), s: Sess
     if source:
         q = q.where(NewsItem.source == source)
     return {"items": [_news(n) for n in s.scalars(q)], "status": store.get_value(s, "news_status"),
-            "events": [{"day": e.day, "name": e.name, "region": e.region, "source": e.source, "importance": e.importance} for e in calendar.upcoming(s, datetime.now(UTC).date(), 120)]}
+            "events": _dates(s, 120)}
 
 
 @router.get("/reports")

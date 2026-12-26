@@ -124,7 +124,7 @@ def validate(sd: StrategyDef, data: list[Series], capital: float, lim: RiskLimit
         Hurdle("Übersteht doppelte Kosten", gt(_mean_r(dbl), 0), f"{_f(_mean_r(dbl), 3)} R"),
         Hurdle("Übersteht einen Tag Verzögerung", gt(_mean_r(late), 0), f"{_f(_mean_r(late), 3)} R"),
         Hurdle("Nicht von drei Einzeltrades abhängig", gt(wo_top, 0), f"Summe ohne die besten drei: {_f(wo_top, 1)} R"),
-        # Der Aktienkatalog enthält nur heute erfolgreiche Unternehmen, und Einzelaktien sind live gesperrt.
+        # Der Aktienkatalog enthält nur heute erfolgreiche Unternehmen; ihr Ergebnis allein beweist nichts.
         Hurdle("Trägt auch ohne Einzelaktien", len(no_stock) >= MIN_WF_TRADES and float(np.mean([t.r for t in no_stock])) > 0,
                f"{len(no_stock)} von mindestens {MIN_WF_TRADES} Trades" + (f", Mittel {_f(float(np.mean([t.r for t in no_stock])), 3)} R" if no_stock else "")),
         Hurdle("Keine Marktphase mit klarem Verlust", None if not wf_trades else not weak, ", ".join(weak) or "keine"),

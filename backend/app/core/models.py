@@ -98,6 +98,30 @@ class EconEvent(Base):
     __table_args__ = (UniqueConstraint("day", "name"),)
 
 
+class EarningsEvent(Base):
+    """Termine von Quartalszahlen. Vergangene stammen von der SEC, künftige tragen ihre Verlässlichkeit im Status."""
+
+    __tablename__ = "earnings_events"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    instrument_id: Mapped[int] = mapped_column(ForeignKey("instruments.id"))
+    day: Mapped[date] = mapped_column(Date, index=True)
+    status: Mapped[str] = mapped_column(String(16))  # VEROEFFENTLICHT | BESTAETIGT | GEMELDET | GESCHAETZT
+    source: Mapped[str] = mapped_column(String(80))
+    url: Mapped[str | None] = mapped_column(Text)
+    updated_at: Mapped[datetime] = mapped_column(TS, server_default=func.now())
+    __table_args__ = (UniqueConstraint("instrument_id", "day", "status"),)
+
+
+class Fundamentals(Base):
+    """Letzter Stand der Geschäftszahlen je Aktie, berechnet aus amtlichen Meldungen."""
+
+    __tablename__ = "fundamentals"
+    instrument_id: Mapped[int] = mapped_column(ForeignKey("instruments.id"), primary_key=True)
+    accession: Mapped[str] = mapped_column(String(30))  # Bericht, auf dem der Stand beruht
+    report: Mapped[dict] = mapped_column(JSON)
+    fetched_at: Mapped[datetime] = mapped_column(TS, server_default=func.now())
+
+
 class Strategy(Base):
     __tablename__ = "strategies"
     id: Mapped[int] = mapped_column(primary_key=True)

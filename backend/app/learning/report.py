@@ -11,7 +11,7 @@ from app.core.models import DailyReport, Instrument, NewsItem, Position, Signal
 from app.core.types import NO_TRADE
 from app.journal import service as journal
 from app.learning import service as learning
-from app.news import calendar
+from app.news import calendar, earnings
 from app.paper import portfolio as pfm
 from app.paper.stats import venue_stats
 
@@ -51,7 +51,8 @@ def build(s: Session, day: date | None = None) -> DailyReport:
         "marktbewegungen": [_pick(m) for m in sorted(good, key=lambda m: -abs(m["change"]["1d"] or 0))[:8]],
         "interessante_anlageklassen": [_pick(m) for m in interesting[:8]],
         "risikoanalyse": {"risky": [_pick(m) for m in risky[:8]], "safe_reasons": st.safe_reasons, "kill": st.kill, "mode": st.mode.value,
-                          "events": [{"day": e.day, "name": e.name, "source": e.source} for e in calendar.upcoming(s, day, 7)],
+                          "events": sorted([{"day": e.day, "name": e.name, "source": e.source} for e in calendar.upcoming(s, day, 7)]
+                                         + [{k: e[k] for k in ("day", "name", "source")} for e in earnings.upcoming(s, day, 7)], key=lambda e: e["day"]),
                           "data_problems": [{"key": m["key"], "issues": m["quality"].get("issues") or [m.get("error")]} for m in allm if not m["quality"]["ok"]]},
         "handelschancen": [{"id": x.id, "instrument": names[x.instrument_id], "strategy": x.strategy_key} for x in sigs if x.accepted],
         "abgelehnt": [{"id": x.id, "instrument": names[x.instrument_id], "strategy": x.strategy_key, "reasons": [g["label"] for g in x.gates if g["blocks"]]} for x in sigs if not x.accepted],
