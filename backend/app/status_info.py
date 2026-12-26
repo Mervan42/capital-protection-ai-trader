@@ -1,0 +1,56 @@
+"""Broker-Recherche und ehrlicher Umsetzungsstand – beides erscheint in der Oberfläche."""
+
+RESEARCH_DATE = "2026-12-26"
+
+BROKERS = [
+    {"name": "Interactive Brokers (IBIE)", "status": "Adapter umgesetzt (lesen, Bracket-Order nach Freigabe)",
+     "regulierung": "Interactive Brokers Ireland Ltd., Central Bank of Ireland, Ref. C423427",
+     "api": "TWS-API über TWS/IB Gateway; zusätzlich Web API (REST, WebSocket)", "daten": "Historie und Echtzeit; Echtzeit braucht Marktdaten-Abo",
+     "gebuehren": "Aktien Europa: Mindestgebühr je nach Modell ab 1,25 EUR bzw. 3 EUR pro Order – Preisseite prüfen", "klassen": "Aktien, ETFs, Fonds, Anleihen, Derivate",
+     "orders": "Limit, Stop, Bracket u. v. m.", "paper": "Ja, eigenes Paper-Konto", "deutschland": "Ja, EWR-Kunden über Irland",
+     "sicherheit": "Anmeldung nur im Gateway; API-Modus „nur lesend“ möglich", "quelle": "https://www.interactivebrokers.com/docs"},
+    {"name": "MetaTrader 5", "status": "Adapter umgesetzt, nur lesend",
+     "regulierung": "Software, kein Broker – die Regulierung hängt vom gewählten Broker ab", "api": "Offizielles Python-Paket, es gibt nur Windows-Pakete",
+     "daten": "Kurse des jeweiligen Brokers", "gebuehren": "Abhängig vom Broker, meist im Spread", "klassen": "Meist CFDs und Forex – in dieser Plattform verboten",
+     "orders": "Markt, Limit, Stop", "paper": "Ja, Demokonto", "deutschland": "Abhängig vom Broker", "sicherheit": "Anmeldung im Terminal",
+     "quelle": "https://www.mql5.com/en/docs/python_metatrader5"},
+    {"name": "Trading 212", "status": "Nicht umgesetzt", "regulierung": "Neukunden in Deutschland: Trading 212 EU GmbH (früher FXFlat), BaFin",
+     "api": "Öffentliche REST-API (Beta) für Invest-Konten", "daten": "Keine Kurshistorie", "gebuehren": "Preisseite prüfen", "klassen": "Aktien, ETFs",
+     "orders": "Live laut Doku nur Marktorders – kein Limit und kein Stop über die API, daher ungeeignet", "paper": "Ja, Demo-Umgebung", "deutschland": "Ja",
+     "sicherheit": "Orderendpunkt nicht idempotent, Doppelorders möglich", "quelle": "https://docs.trading212.com/api"},
+    {"name": "Saxo Bank", "status": "Nicht umgesetzt, geeigneter Kandidat", "regulierung": "Dänische Bank; Angebot für Deutschland vor Eröffnung prüfen",
+     "api": "OpenAPI (REST, Streaming), OAuth", "daten": "Ja", "gebuehren": "Preisseite prüfen", "klassen": "Aktien, ETFs, Fonds, Derivate", "orders": "Umfangreich",
+     "paper": "Ja, Simulationsumgebung", "deutschland": "Nicht abschließend geklärt", "sicherheit": "Live-Zugang erst nach Prüfung der Anwendung durch Saxo",
+     "quelle": "https://www.developer.saxo/openapi/learn/environments"},
+    {"name": "Alpaca", "status": "Nicht umgesetzt", "regulierung": "Europäische Einheit seit 2026, richtet sich an Partnerbroker",
+     "api": "REST, WebSocket", "daten": "US-Aktien, Krypto", "gebuehren": "Preisseite prüfen", "klassen": "US-Aktien, ETFs, Krypto", "orders": "Limit, Stop, Bracket",
+     "paper": "Ja", "deutschland": "Direktes Privatkundenkonto in Deutschland nicht belegt", "sicherheit": "API-Schlüssel",
+     "quelle": "https://alpaca.markets/blog/alpaca-expands-into-europe-and-launches-european-equities-trading/"},
+]
+
+# status: fertig | teilweise | offen
+FEATURES = [
+    {"name": "Modus A, NOT-AUS, sicherer Zustand", "status": "fertig", "note": "Durch Tests abgesichert."},
+    {"name": "Risiko-Engine und Verlustsperren", "status": "fertig", "note": "Gilt identisch in Backtest, Paper und Live."},
+    {"name": "Backtest, Walk-Forward, Holdout, Stresstests", "status": "fertig", "note": "Tagesbasis. Intraday-Strategien gibt es nicht."},
+    {"name": "Paper-Trading", "status": "fertig", "note": "Ausführung zur Tageseröffnung, keine Intraday-Simulation."},
+    {"name": "Krypto-Daten (Binance, Kraken)", "status": "fertig", "note": "Ohne Schlüssel. Am 26.12.2026 mit echten Kursen geprüft."},
+    {"name": "Devisen (EZB-Referenzkurse)", "status": "teilweise", "note": "Ein Kurs je Werktag, kein Intraday, kein Volumen."},
+    {"name": "US-Aktien, ETFs, Fonds (Tiingo)", "status": "teilweise", "note": "Braucht kostenlosen Schlüssel. Nur Tagesdaten. Noch nie gegen den echten Dienst getestet."},
+    {"name": "Indizes, Öl, US-Termine (FRED)", "status": "teilweise", "note": "Braucht kostenlosen Schlüssel. Noch nie gegen den echten Dienst getestet."},
+    {"name": "Deutsche Aktien, UCITS-ETFs, Xetra-Gold", "status": "teilweise", "note": "Über IBKR, CSV-Import oder die inoffizielle Yahoo-Quelle (nur Research)."},
+    {"name": "Interactive Brokers", "status": "teilweise", "note": "Gegen nachgestellte Antworten getestet, noch nie gegen ein echtes Gateway."},
+    {"name": "MetaTrader 5", "status": "teilweise", "note": "Nur lesend und ungetestet, da ausschließlich unter Windows lauffähig."},
+    {"name": "Krypto-Live-Handel", "status": "offen", "note": "Kein Broker-Adapter. Krypto läuft nur im Paper-Modus."},
+    {"name": "Zeitlicher Ausstieg live", "status": "teilweise", "note": "Sie werden benachrichtigt; verkauft wird nicht automatisch."},
+    {"name": "Nachrichten", "status": "teilweise", "note": "Nur Fed, EZB und SEC-Pflichtmeldungen. Keine Agenturen, keine geopolitische Quelle."},
+    {"name": "Marktstimmung", "status": "teilweise", "note": "Nur Einordnung einzelner Meldungen durch das Sprachmodell; fließt nie in Signale ein."},
+    {"name": "Fundamentaldaten (Bewertung, Gewinne)", "status": "offen", "note": "SEC-Berichte werden verlinkt, Kennzahlen nicht ausgewertet."},
+    {"name": "Termine von Quartalszahlen", "status": "offen", "note": "Deshalb blockiert diese Prüfung Aktien im Live-Handel."},
+    {"name": "Historische Ereignisstudien (Krisen, Zinsentscheide)", "status": "teilweise", "note": "Auswertung nach Marktphase vorhanden, einzelne Ereignisse nicht."},
+    {"name": "E-Mail und Webhook", "status": "teilweise", "note": "Umgesetzt, aber nie versendet."},
+    {"name": "Historisch ausgeschiedene Aktien", "status": "offen", "note": "Survivorship-Bias bleibt und wird im Audit rot ausgewiesen."},
+    {"name": "KI-Sprachmodell (Claude)", "status": "teilweise", "note": "Optional. Formuliert Berichte, entscheidet nichts. Ohne Schlüssel nicht gegen die echte API getestet."},
+    {"name": "Hebel, Short, CFDs, Margin", "status": "offen", "note": "Absichtlich nicht vorhanden."},
+    {"name": "Auszahlungen", "status": "offen", "note": "Absichtlich nicht vorhanden."},
+]

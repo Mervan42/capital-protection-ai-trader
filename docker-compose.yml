@@ -1,0 +1,52 @@
+name: capital-protection-trader
+
+services:
+  db:
+    image: ${DB_IMAGE:-timescale/timescaledb:2.17.2-pg16}
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: cpt
+      POSTGRES_DB: cpt
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Bitte zuerst ops/einrichten.sh ausführen oder POSTGRES_PASSWORD in .env setzen}
+      TIMESCALEDB_TELEMETRY: "off"
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cpt -d cpt"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  backend:
+    build: backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://cpt:${POSTGRES_PASSWORD}@db:5432/cpt
+    depends_on:
+      db: { condition: service_healthy }
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  frontend:
+    build: frontend
+    restart: unless-stopped
+    # Nur auf diesem Rechner erreichbar. Zugriff von außen nur über VPN oder einen Proxy mit HTTPS (dann COOKIE_SECURE=true).
+    ports: ["127.0.0.1:${PORT:-8080}:80"]
+    depends_on: [backend]
+
+  sicherung:
+    image: ${DB_IMAGE:-timescale/timescaledb:2.17.2-pg16}
+    restart: unless-stopped
+    environment: { PGHOST: db, PGUSER: cpt, PGDATABASE: cpt, PGPASSWORD: "${POSTGRES_PASSWORD}" }
+    volumes: ["./sicherungen:/sicherungen", "./ops:/ops:ro"]
+    entrypoint: ["sh", "/ops/sicherung.sh", "dauerhaft"]
+    depends_on:
+      db: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "find /sicherungen -name 'cpt-*.dump' -mmin -1560 | grep -q ."]
+      interval: 10m
+      start_period: 5m
+
+volumes:
+  db:
