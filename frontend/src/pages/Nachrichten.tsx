@@ -25,7 +25,7 @@ export function Nachrichten() {
               </Panel>
               <div className="stack">
                 <Panel title="Quellen"><ul className="list">{Object.entries(d.status).map(([k, v]) => <li key={k}><h3>{k}</h3><Status tone={v.ok ? 'good' : 'warning'}>{v.detail}</Status>{v.at && <span className="muted small">{f.ago(v.at)}</span>}</li>)}</ul>{!Object.keys(d.status).length && <Empty>Noch kein Abruf.</Empty>}</Panel>
-                <Panel title="Wichtige Termine" note="Sperren neue Trades in den zwei Tagen davor."><Table rows={d.events.slice(0, 20)} rowKey={(e) => e.day + e.name} empty="Keine Termine." cols={[{ head: 'Tag', cell: (e) => <span className="num">{f.day(e.day)}</span> }, { head: 'Termin', cell: (e) => <>{e.name}<br /><span className="muted small">{e.source}</span></> }]} /></Panel>
+                <Panel title="Wichtige Termine" note="Notenbanktermine sperren alle neuen Trades ab zwei Tage davor, Quartalszahlen nur die jeweilige Aktie."><Table rows={d.events.slice(0, 20)} rowKey={(e) => e.day + e.name} empty="Keine Termine." cols={[{ head: 'Tag', cell: (e) => <span className="num">{f.day(e.day)}</span> }, { head: 'Termin', cell: (e) => <>{e.instrument ? <a href={`#/maerkte/${encodeURIComponent(e.instrument)}`}>{e.name}</a> : e.name}<br /><span className="muted small">{e.source}</span></> }]} /></Panel>
               </div>
             </div>
           )

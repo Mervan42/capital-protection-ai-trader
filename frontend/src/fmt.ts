@@ -12,6 +12,12 @@ export const ratio = (x: Num) => (x == null ? DASH : pct(x * 100, 0))
 /** Kurse brauchen je nach Größenordnung unterschiedlich viele Nachkommastellen. */
 export const price = (x: Num, cur?: string) =>
   x == null ? DASH : num(x, Math.abs(x) >= 1000 ? 0 : Math.abs(x) >= 10 ? 2 : 4) + (cur ? ` ${cur === 'EUR' ? '€' : cur === 'USD' ? '$' : cur}` : '')
+/** Große Beträge in Mio., Mrd. oder Bio. */
+export const big = (x: Num, cur: string) => {
+  if (x == null) return DASH
+  const [n, u] = Math.abs(x) >= 1e12 ? [1e12, 'Bio.'] : Math.abs(x) >= 1e9 ? [1e9, 'Mrd.'] : [1e6, 'Mio.']
+  return `${num(x / n, Math.abs(x / n) >= 100 ? 0 : 1)} ${u} ${cur === 'EUR' ? '€' : cur === 'USD' ? '$' : cur}`
+}
 export const qty = (x: Num) => num(x, 6, 0)
 
 const d = (o: Intl.DateTimeFormatOptions) => (s: string | null | undefined) => (s ? new Intl.DateTimeFormat('de-DE', { timeZone: TZ, ...o }).format(new Date(s)) : DASH)

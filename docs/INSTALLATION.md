@@ -22,9 +22,12 @@ docker compose up -d
 | US-Aktien, US-ETFs, Gold, Silber, Fonds | Tiingo | `TIINGO_API_KEY` (kostenlos) |
 | Indizes, Öl, US-Konjunkturtermine | FRED | `FRED_API_KEY` (kostenlos) |
 | Deutsche Aktien, UCITS-ETFs, Xetra-Gold | Interactive Brokers oder CSV-Import | Konto oder Datei |
-| SEC-Pflichtmeldungen | SEC EDGAR | `SEC_USER_AGENT` mit Name und E-Mail; die Angabe geht an die SEC |
+| Künftige Quartalstermine (US-Aktien, SAP) | Alpha Vantage | `ALPHA_VANTAGE_API_KEY` (kostenlos), ein Abruf je Tageslauf |
+| SEC-Pflichtmeldungen, Geschäftszahlen, frühere Quartalstermine | SEC EDGAR | `SEC_USER_AGENT` mit Name und E-Mail; die Angabe geht an die SEC |
 
 `YAHOO_RESEARCH_ENABLED=true` schaltet eine inoffizielle Quelle für fast alle Märkte frei. Kurse daraus sind nie für echte Trades zugelassen, und die Nutzungsbedingungen müssen Sie selbst prüfen.
+
+Siemens und Allianz stehen in keiner dieser Quellen. Öffnen Sie den Markt und tragen Sie den Termin unter „Quartalszahlen“ mit einem Link zum Finanzkalender des Unternehmens ein.
 
 CSV-Import: Markt öffnen, „CSV importieren“. Spalten `date,open,high,low,close,volume`, eine Zeile je Handelstag.
 

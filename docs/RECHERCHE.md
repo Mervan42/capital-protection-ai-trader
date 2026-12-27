@@ -27,7 +27,10 @@ IBKR verlangt bei europäischen Aktien eine Mindestgebühr, je nach Preismodell 
 | EZB | amtlich, ein Kurs je Werktag |
 | FRED | amtlich, kostenloser Schlüssel |
 | Tiingo | dokumentiert, kostenloser Schlüssel |
+| [SEC EDGAR](https://www.sec.gov/search-filings/edgar-application-programming-interfaces) | amtlich, ohne Schlüssel, verlangt eine Kontaktangabe und höchstens zehn Abrufe pro Sekunde |
+| [Alpha Vantage, Quartalskalender](https://www.alphavantage.co/documentation/#earnings-calendar) | dokumentiert, kostenloser Schlüssel, nur US-Kürzel („ALV“ ist dort Autoliv, nicht Allianz) |
 | Stooq | verlangt inzwischen Schlüssel und Captcha ([Meldung](https://github.com/pydata/pandas-datareader/issues/1012)), nicht verwendet |
+| TradingView | [keine Datenschnittstelle](https://www.tradingview.com/support/solutions/43000474413-i-need-access-to-your-api-in-order-to-get-data-or-indicator-values/); die [Nutzungsbedingungen](https://www.tradingview.com/policies/) erlauben Kurse nur zur Anzeige, nicht für Handelsprogramme. Deshalb nur ein Link je Markt |
 | Yahoo Finance | keine offizielle API, nur auf Wunsch und nie für echte Trades |
 
 ## Regeln

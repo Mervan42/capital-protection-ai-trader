@@ -4,9 +4,19 @@ import { PriceChart } from '../charts'
 import * as f from '../fmt'
 import type { Market, MarketDetail } from '../types'
 import { Delta, Load, Page, Panel, Stat, Status, Table, Tabs, useAction } from '../ui'
+import { Fundamentaldaten, Quartalszahlen } from './Aktie'
 import { TREND_TONE } from './Start'
 
 const TF: [string, string][] = [['5m', '5 Minuten'], ['15m', '15 Minuten'], ['1h', '1 Stunde'], ['4h', '4 Stunden'], ['1d', 'Täglich'], ['1w', 'Wöchentlich']]
+
+/** Nur ein Link: TradingView erlaubt die Anzeige, aber nicht die Nutzung seiner Kurse in Handelsprogrammen. */
+const TV: Record<string, string> = {
+  AAPL: 'NASDAQ:AAPL', MSFT: 'NASDAQ:MSFT', JNJ: 'NYSE:JNJ', PG: 'NYSE:PG', KO: 'NYSE:KO', XOM: 'NYSE:XOM', JPM: 'NYSE:JPM', SAP: 'XETR:SAP', SIE: 'XETR:SIE', ALV: 'XETR:ALV',
+  'BTC-EUR': 'BINANCE:BTCEUR', 'ETH-EUR': 'BINANCE:ETHEUR', 'SOL-EUR': 'BINANCE:SOLEUR', 'XRP-EUR': 'BINANCE:XRPEUR',
+  'EUR-USD': 'FX_IDC:EURUSD', 'EUR-GBP': 'FX_IDC:EURGBP', 'EUR-CHF': 'FX_IDC:EURCHF', 'EUR-JPY': 'FX_IDC:EURJPY',
+  EUNL: 'XETR:EUNL', SXR8: 'XETR:SXR8', EXS1: 'XETR:EXS1', '4GLD': 'XETR:4GLD', SPY: 'AMEX:SPY', GLD: 'AMEX:GLD', SLV: 'AMEX:SLV',
+  DAX: 'XETR:DAX', SPX: 'SP:SPX', NASDAQ: 'NASDAQ:IXIC', VIX: 'TVC:VIX', WTI: 'TVC:USOIL', BRENT: 'TVC:UKOIL',
+}
 
 function Import({ m, done }: { m: Market; done: () => void }) {
   const ref = useRef<HTMLInputElement>(null)
@@ -25,17 +35,18 @@ function Detail({ id }: { id: string }) {
   const q = useApi<MarketDetail>(`/markets/${encodeURIComponent(id)}?days=${days}`)
   return (
     <Load q={q}>
-      {({ analysis: m, bars, forecast }) => {
+      {({ analysis: m, bars, forecast, earnings, fundamentals }) => {
         const p = (v: number | null | undefined) => f.price(v, m.currency)
         const macd = m.macd?.hist
         return (
-          <Page title={m.name} lead={`${m.key}, ${f.CLASS[m.asset_class]}${m.tradable ? '' : '. Nur Analyse, hier nicht handelbar.'}`} actions={<><Import m={m} done={q.reload} /><button onClick={() => (location.hash = '#/maerkte')}>Alle Märkte</button></>}>
+          <Page title={m.name} lead={`${m.key}, ${f.CLASS[m.asset_class]}${m.tradable ? '' : '. Nur Analyse, hier nicht handelbar.'}`} actions={<>{TV[m.key] && <a href={`https://www.tradingview.com/chart/?symbol=${encodeURIComponent(TV[m.key])}`} target="_blank" rel="noreferrer">Bei TradingView ansehen</a>}<Import m={m} done={q.reload} /><button onClick={() => (location.hash = '#/maerkte')}>Alle Märkte</button></>}>
             {!m.quality.ok && <div className="note warning"><Status tone="warning"><span><b>Datenqualität reicht nicht für Entscheidungen.</b> {[...m.quality.issues, m.error].filter(Boolean).join(' ')}</span></Status></div>}
             {m.available && (
               <>
                 <Panel actions={<Tabs label="Zeitraum" value={days} onChange={setDays} items={[['90', '3 Monate'], ['260', '1 Jahr'], ['780', '3 Jahre']]} />} title={`${p(m.close)} am ${f.day(m.ts)}`}>
                   <PriceChart bars={bars} currency={m.currency} levels={[...(m.levels?.support.slice(0, 1).map((l) => ({ price: l.price, label: 'Unterstützung' })) ?? []), ...(m.levels?.resistance.slice(0, 1).map((l) => ({ price: l.price, label: 'Widerstand' })) ?? [])]} />
                 </Panel>
+                {earnings && fundamentals && <div className="cols"><Fundamentaldaten d={fundamentals} /><Quartalszahlen id={m.key} e={earnings} done={q.reload} /></div>}
                 <div className="cols">
                   <Panel title="Technische Lage">
                     <dl className="stats">

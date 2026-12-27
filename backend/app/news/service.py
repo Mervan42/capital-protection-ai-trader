@@ -3,7 +3,7 @@
 import hashlib
 import html
 import re
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from email.utils import parsedate_to_datetime
 
 from defusedxml import ElementTree
@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from app.core import store
 from app.core.config import get_settings
 from app.core.models import NewsItem
+from app.data import sec
 from app.data.providers import DataError, _get
 
 FEEDS = {
@@ -20,8 +21,7 @@ FEEDS = {
     "Federal Reserve – Geldpolitik": "https://www.federalreserve.gov/feeds/press_monetary.xml",
     "Federal Reserve – Aufsicht": "https://www.federalreserve.gov/feeds/press_bcreg.xml",
 }
-SEC_CIK = {"AAPL": 320193, "MSFT": 789019, "JNJ": 200406, "PG": 80424, "KO": 21344, "XOM": 34088, "JPM": 19617}
-SEC_FORMS = {"8-K": "Ad-hoc-Meldung", "10-Q": "Quartalsbericht", "10-K": "Jahresbericht"}
+SEC_FORMS = {"8-K": "Ad-hoc-Meldung", "10-Q": "Quartalsbericht", "10-K": "Jahresbericht", "20-F": "Jahresbericht"}
 
 
 def _text(x: str | None, n: int = 600) -> str | None:
@@ -73,13 +73,12 @@ def _store(s: Session, source: str, items: list[dict]) -> int:
 
 
 def _sec() -> list[dict]:
-    ua, items = get_settings().sec_user_agent, []
-    for sym, cik in SEC_CIK.items():
-        r = _get(f"https://data.sec.gov/submissions/CIK{cik:010d}.json", headers={"User-Agent": ua}).json()["filings"]["recent"]
-        for form, d, acc, doc in list(zip(r["form"], r["filingDate"], r["accessionNumber"], r["primaryDocument"], strict=True))[:60]:
-            if form in SEC_FORMS:
-                items.append({"title": f"{sym}: {SEC_FORMS[form]} ({form})", "summary": None, "published_at": datetime.fromisoformat(d).replace(tzinfo=UTC),
-                              "url": f"https://www.sec.gov/Archives/edgar/data/{cik}/{acc.replace('-', '')}/{doc}"})
+    items, since = [], datetime.now(UTC).date() - timedelta(days=120)
+    for sym in sec.COMPANIES:
+        for f in sec.filings(sym):
+            if f["form"] in SEC_FORMS and f["filed"] >= since:
+                title = f"{sym}: Quartalszahlen (8-K)" if f["form"] == "8-K" and "2.02" in f["items"] else f"{sym}: {SEC_FORMS[f['form']]} ({f['form']})"
+                items.append({"title": title, "summary": None, "published_at": datetime(f["filed"].year, f["filed"].month, f["filed"].day, tzinfo=UTC), "url": f["url"]})
     return items
 
 

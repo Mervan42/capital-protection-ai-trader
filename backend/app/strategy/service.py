@@ -18,7 +18,7 @@ from app.core.notify import notify
 from app.core.types import NO_TRADE, StrategyState, Trust
 from app.data import service as data
 from app.journal import service as journal
-from app.news import calendar
+from app.news import calendar, earnings
 from app.paper import portfolio as pfm
 from app.paper.service import proposal_for
 from app.risk import engine as risk
@@ -197,7 +197,9 @@ def context_gates(s: Session, inst: Instrument, df: pd.DataFrame, f: pd.DataFram
                    "; ".join(ev["blocking"]) or ("Keine Notenbanktermine." if ev["covered"] else "Kalender deckt den Zeitraum nicht ab.")))
     g.append(Check("US_DATEN", "US-Konjunkturtermine geprüft", ev["us_data"] or None, "FRED-Kalender aktuell." if ev["us_data"] else "FRED_API_KEY fehlt oder Kalender veraltet.", essential=live))
     if inst.asset_class == "AKTIE":
-        g.append(Check("QUARTALSZAHLEN", "Kein Quartalsbericht unmittelbar bevorstehend", None, "Keine Quelle für künftige Berichtstermine angebunden.", essential=live))
+        ok, why = earnings.check(s, inst, today, live)
+        # Ein bekannter naher Termin sperrt immer, ein unbekannter nur echtes Geld.
+        g.append(Check("QUARTALSZAHLEN", "Kein Quartalsbericht unmittelbar bevorstehend", ok, why, essential=live or ok is not None))
     ok = row.state == StrategyState.LIVE_FAEHIG or (not live and row.state == StrategyState.PAPER)
     g.append(Check("STRATEGIE", "Strategie hat alle Prüfstufen bestanden", ok, row.state_reason))
     reg = ind.regime(f, df["close"]).iloc[-1]
@@ -232,7 +234,7 @@ def evaluate(s: Session, inst: Instrument, sd: StrategyDef, row: Strategy, rep: 
     proposal = {"instrument": inst.key, "name": inst.name, "asset_class": inst.asset_class, "currency": inst.currency, "direction": "LONG",
                 "strategy": sd.key, "strategy_name": sd.name, "params": params, "entry": entry, "max_entry": entry + lim.max_entry_drift_atr * atr,
                 "stop": stop, "target": target, "atr": atr, "fx": fx, "sizing": dec.sizing.dict() if dec.sizing else None,
-                "thesis": sd.thesis, "counter": counterarguments(sd, df, f, inst), "probability": probability(rep)}
+                "thesis": sd.thesis, "counter": counterarguments(sd, df, f, inst) + earnings.warnings(s, inst, today), "probability": probability(rep)}
     sig = Signal(created_at=now, bar_ts=ts, instrument_id=inst.id, strategy_key=sd.key, accepted=ok, proposal=journal.clean(proposal),
                  gates=journal.clean([vars(c) | {"blocks": c.blocks} for c in gates]),
                  message="Alle Prüfungen bestanden – Paper-Order vorgemerkt." if ok else NO_TRADE, expires_at=now + timedelta(hours=24))
